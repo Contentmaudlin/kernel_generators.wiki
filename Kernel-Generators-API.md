@@ -18,7 +18,7 @@ class FooGenerator<T> : kgens::gen<T> {
    private:
    /* state variables for the generator	*/
       T var;
-   }
+}
 ```
 
 `FooGenerator` can then be instantiated as follows:

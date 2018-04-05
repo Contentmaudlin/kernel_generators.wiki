@@ -2,7 +2,7 @@
 
 To define a generator, you extend the `kgens::gen` class and define `yield()`. Here is an example bare-bones class with a constructor and a yield() function.
 
-*Example:*
+**Example:**
 ```cpp
 template <typename T>
 class FooGenerator<T> : kgens::gen<T> {

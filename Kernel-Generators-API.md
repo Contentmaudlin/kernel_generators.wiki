@@ -91,7 +91,7 @@ Returns the special end-of-generator generator, with `at_eog() == true`.
 
 #### `const T &prev(int i)`, `template<int I> const T &prev()`
 
-Returns the value returned from the `i`-th previous call to `next()` (generator lookback, when `N>0`).
+Allow statically and dynamically checked access to the value returned from the `i`-th previous call to `next()` (generator lookback, when `N>0`).
 
 ### Constructors
 
@@ -151,3 +151,35 @@ Returns an object that can be used with `begin()`, `end()`, and range-for loops 
 Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values. Each value yielded by the underlying generator will have `filter_fun` applied to it. The value yielded by the underlying generator is passed on to the user if the function returns true when applied to it.
 
 # Lookback variables
+
+In addition to enabling lookback on values yielded by generators themselves, the library enables declaration of separate variables of type `lookback<T, N>` that take and store `N` previous generations of values of type `T`, and can be used arbitrarily within the user-defined generator class.
+
+## Member functions of `lookback<U, Max=1>`
+
+### Constructors
+
+#### `lookback(const U &init)`
+
+Initializes any history values in the lookback variable with `init`'s value.
+
+#### `lookback(const U(&arr)[Max])`
+
+Initializes all `N` history values with the array's respective value in each of its `N` elements.
+
+### Accessor methods
+
+#### `void bump()`
+
+Increments the lookback type's internal counter - indicates that all new writes should go to the next value. Called at the end of each generator `next()` call, for registered lookback variables.
+
+#### `lookback &operator=(const U &val)`
+
+Assigns a value to the current location in lookback's internal storage.
+
+#### `template<int I> const U &prev()`, `const U &operator[](int i)`
+
+Allow statically and dynamically checked access to the value stored at the `i`-th previous iteration. Throws an exception in the dynamic case if the parameter is non-negative or too small (smaller than the number of history values stored, i.e. `Max`).
+
+#### `const U &operator*()`
+
+Read the currently assigned value. Throws an exception if no value has been assigned yet to this location.

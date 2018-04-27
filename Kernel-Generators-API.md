@@ -1,4 +1,4 @@
-## Generator definition and implementation
+# Overview
 
 To define a generator, you publicly inherit from the templated `kgen::gen<T,N=0>` class and define `T next()`. Here is an example bare-bones class, which takes in an initial value and increments it each generation, with a constructor and a `next()` function. The parameter `T` represents the return type of the generator's values and the parameter `N` represents the number of generations of lookback to enable.
 
@@ -20,6 +20,7 @@ class foo_gen : public kgen::gen<T> {
 ```cpp
 foo_gen<int> g{3134};
 ```
+# Generators
 
 The user-defined generator has internal access to protected methods of `kgen::gen`. Instances of the user-defined generator can have public methods of `kgen::gen` called on them.
 
@@ -92,7 +93,7 @@ public:
     my_gen() : gen{} {} // (1), implicitly specified
     my_gen() : gen{{lb1,lb2}} {} // (2) - register lb1 and lb2
     my_gen() : gen{10, {lb1,lb2}} {} // (3) - register lb1 and lb2, set all 3 history values to 10
-    my_gen() : gen{{1,2,3}, {lb1,lb2}} {} // (3) - register lb1 and lb2, set history values to {1,2,3}
+    my_gen() : gen{{1,2,3}, {lb1,lb2}} {} // (4) - register lb1 and lb2, set history values to {1,2,3}
 private:
     lookback<T, 3> lb1, lb2;
 }
@@ -113,3 +114,5 @@ Pass in a sequence of lookback variables (in an initializer-list) to register fo
 #### `gen(const T (&arr)[N], initializer_list<lb_ref> _lbs)`
 
 Pass in a sequence of lookback variables (in an initializer-list) to register for updating every generation and initialize the `N` history values with the array's values.
+
+# Generables

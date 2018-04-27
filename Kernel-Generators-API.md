@@ -20,6 +20,11 @@ class foo_gen : public kgen::gen<T> {
 ```cpp
 foo_gen<int> g{3134};
 ```
+
+# UML Diagram
+
+![UML](https://i.imgur.com/08XUO3I.png)
+
 # Generators
 
 The user-defined generator has internal access to protected methods of `kgen::gen`. Instances of the user-defined generator can have public methods of `kgen::gen` called on them.
@@ -84,13 +89,17 @@ Returns an object that can be used with `begin()`, `end()`, and range-for loops 
 
 Returns the special end-of-generator generator, with `at_eog() == true`.
 
+#### `const T &prev(int i)`, `template<int I> const T &prev()`
+
+Returns the value returned from the `i`-th previous call to `next()` (generator lookback, when `N>0`).
+
 ### Constructors
 
 ```cpp
 template <typename T>
 class my_gen : public kgen::gen<T> {
 public:
-    my_gen() : gen{} {} // (1), implicitly specified
+    my_gen() : gen{} {} // (1) - implicitly specified, register no lookbacks
     my_gen() : gen{{lb1,lb2}} {} // (2) - register lb1 and lb2
     my_gen() : gen{10, {lb1,lb2}} {} // (3) - register lb1 and lb2, set all 3 history values to 10
     my_gen() : gen{{1,2,3}, {lb1,lb2}} {} // (4) - register lb1 and lb2, set history values to {1,2,3}
@@ -116,3 +125,29 @@ Pass in a sequence of lookback variables (in an initializer-list) to register fo
 Pass in a sequence of lookback variables (in an initializer-list) to register for updating every generation and initialize the `N` history values with the array's values.
 
 # Generables
+
+After calling `forall()`,  `until()`, or `until_n()`, we have some type of generable object. All generables share a useful set of methods. The return type of a generable range method is `gen_ref`, an adapter type which wraps around a reference to an arbitrary generator.
+
+## `kgen::generable<T,N>` public methods
+
+### Range methods
+
+#### `gen_ref<T, N> begin() const`
+
+Returns a generator reference wrapper holding the generable's generator object. This object can be any type of generator - `gen`, `until_gen`, `until_n_gen`, `map_gen`, `filter_gen`.
+
+#### `const gen_ref<T, N> &end() const`
+
+Returns a static end of generator object that has `at_eog() == true`.
+
+### Functional methods
+
+#### `map_generable map(F map_fun)`
+
+Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values. Each value yielded by the underlying generator will have `map_fun` applied to it before it is returned. `map_fun` can return values of any type.
+
+#### `filter_generable filter(function<bool(T)> filter_fun)`
+
+Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values. Each value yielded by the underlying generator will have `filter_fun` applied to it. The value yielded by the underlying generator is passed on to the user if the function returns true when applied to it.
+
+# Lookback variables

@@ -1,6 +1,6 @@
 ## Generator definition and implementation
 
-To define a generator, you publicly inherit from the templated `kgen::gen<T>` class and define `T next()`. Here is an example bare-bones class, which takes in an initial value and increments it each generation, with a constructor and a `next()` function.
+To define a generator, you publicly inherit from the templated `kgen::gen<T,N=0>` class and define `T next()`. Here is an example bare-bones class, which takes in an initial value and increments it each generation, with a constructor and a `next()` function. The parameter `T` represents the return type of the generator's values and the parameter `N` represents the number of generations of lookback to enable.
 
 **Example:**
 ```cpp
@@ -28,7 +28,7 @@ The user-defined generator has internal access to protected methods of `kgen::ge
 #### `class reached_eog : public exception`
 An exception that can be thrown from within the `next()` method to indicate that the generator should no longer be able to advance, i.e. it has reached EOF on an underlying file, or EOS on some input stream.
 
-## `kgen::gen<T>` public methods and members
+## `kgen::gen<T,N>` public methods and members
 
 ### `InputIterator` semantics
 ```cpp
@@ -49,55 +49,67 @@ Returns the current value of the generator. If the generator has reached its end
 
 Advances the generator and returns a reference to self. If the generator has reached its end before being advanced (`next()` threw `reached_eog`), throws `reached_eog`. If the generator has not had `operator*()` called on it to read its first value, calls `next()` to read it.
 
+#### `bool operator==()`, `bool operator!=()`
+
+Two generators are equal if `gen::at_eog()` returns true for both of them.
+
+### Accessor methods
+
 #### `bool at_eog() const`
 
 Returns whether the generator has reached its end.
+
+### Generator hoisting functions
+
+These functions "hoist" a generator object into a generable object, which holds the generator by reference and provides container semantics (lowercase 'c', since `Container` requires a `ForwardIterator`).
 
 #### `generable forall()`
 
 Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values.
 
-#### `until_generable until(Predicate f)`
+#### `until_generable until(std::function<bool(T)> f)`
 
-Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values. The object will set `begin() == end()` when `f(this->operator*()` is true.
+Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values. The object will set `begin() == end()` when `f(this->operator*())` is true.
 
 #### `until_n_generable until_n(int n)`
 
 Returns an object that can be used with `begin()`, `end()`, and range-for loops to yield successive generator values. The object will set `begin() == end()` when `n` values have been yielded.
 
-## `kgen::gen<T>` protected methods and members
+## `kgen::gen<T,N>` protected methods
 
+### Accessor methods
 
+#### `gen &eog_gen()`
 
+Returns the special end-of-generator generator, with `at_eog() == true`.
 
+### Constructors
 
+```cpp
+template <typename T>
+class my_gen : public kgen::gen<T> {
+public:
+    my_gen() : gen{} {} // (1), implicitly specified
+    my_gen() : gen{{lb1,lb2}} {} // (2) - register lb1 and lb2
+    my_gen() : gen{10, {lb1,lb2}} {} // (3) - register lb1 and lb2, set all 3 history values to 10
+    my_gen() : gen{{1,2,3}, {lb1,lb2}} {} // (3) - register lb1 and lb2, set history values to {1,2,3}
+private:
+    lookback<T, 3> lb1, lb2;
+}
+```
 
-## Functions supported by `kgen::gen<T>`
+#### `gen()`
 
-#### `iterator kgens::gen::begin()`
+Default constructor. No lookback variables to register.
 
-An iterator is returned to the next value to be yielded.
+#### `gen(initializer_list<lb_ref> _lbs)`
 
-#### `iterator kgens::gen::end()`
+Pass in a sequence of lookback variables (in an initializer-list) to register for updating every generation.
 
-Iterator corresponding to the end iterator. Depending on the stream being generated on.
+#### `gen(const T& init, initializer_list<lb_ref> _lbs)`
 
-#### `kgens::gen<T>& kgens::gen::until(T);`
+Pass in a sequence of lookback variables (in an initializer-list) to register for updating every generation and initialize any history values in the generator lookback variable with `init`'s value.
 
-Returns a reference to a new generator object. This object will generate until `yield()` returns a value greater than the argument to `until`. T must satisfy `LessThanComparable<T>` for this.
+#### `gen(const T (&arr)[N], initializer_list<lb_ref> _lbs)`
 
-#### `kgens::gen<T>& kgens::gen::until(Predicate f)`
-
-Returns a reference to a new generator object that will generate until the predicate `f` is satisfied. `Predicate` is `bool (*f)(T)`.
-
-#### `kgens::gen<T>& kgens::gen::until_n(int)`
-
-Returns a reference to a new generator object that will generate `n` amount of times. 
-
-#### `kgens::gen<T>& kgens::gen::filter(Predicate f)`
-
-Returns a reference to a new generator object that will filter according to predicate `f` that was passed. `Predicate` is `bool (*f)(T)`.
-
-#### `kgens::gen<T>& kgens::gen::map(Mapper m)`
-
-Returns a reference to a new generator object that will map `T` to a different value, as specified by mapper `m`. `Mapper` is `U (*f)(T)` where `U` is any given type.
+Pass in a sequence of lookback variables (in an initializer-list) to register for updating every generation and initialize the `N` history values with the array's values.
